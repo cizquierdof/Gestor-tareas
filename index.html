@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planificador Kanban</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>📋 Planificador Kanban</h1>
+  <div class="toolbar">
+    <input type="text" id="search" class="search" placeholder="🔍 Buscar tareas...">
+    <select id="filterPriority">
+      <option value="">Toda prioridad</option>
+      <option value="high">Alta</option>
+      <option value="med">Media</option>
+      <option value="low">Baja</option>
+    </select>
+    <select id="filterTag">
+      <option value="">Todas las etiquetas</option>
+    </select>
+    <span class="stats" id="stats"></span>
+    <button id="historyBtn">📚 Historial</button>
+    <button id="exportBtn">⬇ Exportar</button>
+    <button id="importBtn">⬆ Importar</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+    <button id="themeBtn">🌓</button>
+  </div>
+</header>
+
+<main id="board"></main>
+
+<!-- Task modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modalTitle">Nueva tarea</span>
+      <button class="close-x" id="closeModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Título *</label>
+        <input type="text" id="taskTitle" placeholder="¿Qué hay que hacer?">
+      </div>
+      <div class="field">
+        <label>Anotaciones / descripción</label>
+        <div class="rt-toolbar" id="rtToolbar">
+          <select data-rt-block title="Estilo de bloque">
+            <option value="P">Párrafo</option>
+            <option value="H1">Título 1</option>
+            <option value="H2">Título 2</option>
+            <option value="H3">Título 3</option>
+            <option value="BLOCKQUOTE">Cita</option>
+            <option value="PRE">Código</option>
+          </select>
+          <span class="sep"></span>
+          <button type="button" data-rt="bold" title="Negrita (Ctrl+B)"><b>B</b></button>
+          <button type="button" data-rt="italic" title="Cursiva (Ctrl+I)"><i>I</i></button>
+          <button type="button" data-rt="underline" title="Subrayado (Ctrl+U)"><u>U</u></button>
+          <button type="button" data-rt="strikeThrough" title="Tachado"><s>S</s></button>
+          <button type="button" data-rt-inline-code title="Código en línea">&lt;/&gt;</button>
+          <span class="sep"></span>
+          <button type="button" data-rt="insertUnorderedList" title="Lista">•</button>
+          <button type="button" data-rt="insertOrderedList" title="Lista numerada">1.</button>
+          <button type="button" data-rt-task title="Tarea (checklist)">☐</button>
+          <span class="sep"></span>
+          <button type="button" data-rt-link title="Insertar enlace">🔗</button>
+          <button type="button" data-rt="insertHorizontalRule" title="Separador">―</button>
+          <span class="sep"></span>
+          <input type="color" data-rt-color title="Color de texto" value="#58a6ff">
+          <button type="button" data-rt-highlight title="Resaltar">🖍</button>
+          <span class="sep"></span>
+          <button type="button" data-rt="removeFormat" title="Limpiar formato">⌫</button>
+        </div>
+        <div class="rt-editor" id="taskNotes" contenteditable="true" data-placeholder="Detalles, contexto, enlaces..."></div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Prioridad</label>
+          <select id="taskPriority">
+            <option value="low">🟢 Baja</option>
+            <option value="med" selected>🟡 Media</option>
+            <option value="high">🔴 Alta</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Vencimiento</label>
+          <input type="date" id="taskDue">
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select id="taskStatus">
+            <option value="todo">Por hacer</option>
+            <option value="doing">En curso</option>
+            <option value="done">Hecho</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Etiquetas (separadas por coma)</label>
+        <input type="text" id="taskTags" placeholder="trabajo, cliente-x, urgente">
+      </div>
+      <div class="field">
+        <label>Subtareas</label>
+        <div class="subtask-list" id="subtaskList"></div>
+        <button id="addSubtaskBtn" style="margin-top:6px;font-size:12px;">+ Añadir subtarea</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="danger" id="deleteTaskBtn" style="margin-right:auto;display:none">Eliminar</button>
+      <button id="cancelBtn">Cancelar</button>
+      <button class="primary" id="saveBtn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- History modal -->
+<div class="modal-bg" id="historyModal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header">
+      <span>📚 Historial completo de tareas terminadas</span>
+      <button class="close-x" id="closeHistory">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" id="historySearch" placeholder="Buscar en el historial..." style="width:100%;margin-bottom:12px;">
+      <div id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Subtask modal -->
+<div class="modal-bg" id="subtaskModal" style="z-index:1100;">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <span id="subtaskModalTitle">Subtarea</span>
+      <button class="close-x" id="closeSubtaskModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Título *</label>
+        <input type="text" id="subTitle" placeholder="¿Qué hay que hacer?">
+      </div>
+      <div class="field">
+        <label>Anotaciones / descripción</label>
+        <div class="rt-toolbar" id="subRtToolbar">
+          <select data-rt-block title="Estilo de bloque">
+            <option value="P">Párrafo</option>
+            <option value="H1">Título 1</option>
+            <option value="H2">Título 2</option>
+            <option value="H3">Título 3</option>
+            <option value="BLOCKQUOTE">Cita</option>
+            <option value="PRE">Código</option>
+          </select>
+          <span class="sep"></span>
+          <button type="button" data-rt="bold" title="Negrita"><b>B</b></button>
+          <button type="button" data-rt="italic" title="Cursiva"><i>I</i></button>
+          <button type="button" data-rt="underline" title="Subrayado"><u>U</u></button>
+          <button type="button" data-rt="strikeThrough" title="Tachado"><s>S</s></button>
+          <button type="button" data-rt-inline-code title="Código en línea">&lt;/&gt;</button>
+          <span class="sep"></span>
+          <button type="button" data-rt="insertUnorderedList" title="Lista">•</button>
+          <button type="button" data-rt="insertOrderedList" title="Lista numerada">1.</button>
+          <button type="button" data-rt-task title="Checklist">☐</button>
+          <span class="sep"></span>
+          <button type="button" data-rt-link title="Enlace">🔗</button>
+          <button type="button" data-rt="insertHorizontalRule" title="Separador">―</button>
+          <span class="sep"></span>
+          <input type="color" data-rt-color title="Color de texto" value="#58a6ff">
+          <button type="button" data-rt-highlight title="Resaltar">🖍</button>
+          <span class="sep"></span>
+          <button type="button" data-rt="removeFormat" title="Limpiar formato">⌫</button>
+        </div>
+        <div class="rt-editor" id="subNotes" contenteditable="true" data-placeholder="Detalles, contexto, enlaces..."></div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Vencimiento</label>
+          <input type="date" id="subDue">
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select id="subDone">
+            <option value="false">Pendiente</option>
+            <option value="true">Completada</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="danger" id="deleteSubtaskBtn" style="margin-right:auto;">Eliminar</button>
+      <button id="cancelSubBtn">Cancelar</button>
+      <button class="primary" id="saveSubBtn">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

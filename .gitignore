@@ -1,0 +1,25 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Backups locales
+*.json.bak
+planificador-backup-*.json
+
+# Logs / temporales
+*.log
+.cache/
+.tmp/
+
+# Node (por si más adelante añades herramientas)
+node_modules/
+package-lock.json
+.npm/
