@@ -19,7 +19,12 @@ planificador-backup-*.json
 .cache/
 .tmp/
 
-# Node (por si más adelante añades herramientas)
+# Node
 node_modules/
 package-lock.json
 .npm/
+
+# Vite
+dist/
+dist-ssr/
+*.local
