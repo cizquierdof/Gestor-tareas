@@ -4,24 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Planificador Kanban</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
   <h1>📋 Planificador Kanban</h1>
   <div class="toolbar">
-    <input type="text" id="search" class="search" placeholder="🔍 Buscar tareas...">
-    <select id="filterPriority">
-      <option value="">Toda prioridad</option>
-      <option value="high">Alta</option>
-      <option value="med">Media</option>
-      <option value="low">Baja</option>
-    </select>
-    <select id="filterTag">
-      <option value="">Todas las etiquetas</option>
-    </select>
-    <span class="stats" id="stats"></span>
-    <button id="historyBtn">📚 Historial</button>
+    <input type="text" id="search" class="search" placeholder="🔍 Buscar en archivadas...">
+    <div class="filters-wrap" id="filtersWrap">
+      <button id="filtersBtn" class="filters-toggle">⚙ Filtros <span id="filtersBadge" class="filters-badge">●</span> ▾</button>
+      <div class="filters-panel" id="filtersPanel">
+        <select id="filterPriority">
+          <option value="">Toda prioridad</option>
+          <option value="high">🔴 Alta</option>
+          <option value="med">🟡 Media</option>
+          <option value="low">🟢 Baja</option>
+        </select>
+        <select id="filterTag">
+          <option value="">Todas las etiquetas</option>
+        </select>
+        <div class="date-range-filter">
+          <input type="text" id="filterFrom" class="filter-date" placeholder="📅 Desde" readonly>
+          <span class="date-range-sep">→</span>
+          <input type="text" id="filterTo" class="filter-date" placeholder="📅 Hasta" readonly>
+          <button id="clearDates" class="clear-dates-btn" title="Limpiar fechas">✕</button>
+        </div>
+      </div>
+    </div>
     <button id="exportBtn">⬇ Exportar</button>
     <button id="importBtn">⬆ Importar</button>
     <input type="file" id="importFile" accept=".json" style="display:none">
@@ -30,6 +40,10 @@
 </header>
 
 <main id="board"></main>
+
+<footer id="appFooter">
+  <span id="stats"></span>
+</footer>
 
 <!-- Task modal -->
 <div class="modal-bg" id="modal">
@@ -98,8 +112,29 @@
         </div>
       </div>
       <div class="field">
-        <label>Etiquetas (separadas por coma)</label>
-        <input type="text" id="taskTags" placeholder="trabajo, cliente-x, urgente">
+        <div class="recurring-row">
+          <label class="recurring-check-label">
+            <input type="checkbox" id="taskRecurring">
+            🔁 Tarea periódica
+          </label>
+          <div id="recurringOptions" class="recurring-options">
+            <select id="recurringPeriod">
+              <option value="daily">Diariamente</option>
+              <option value="weekly" selected>Semanalmente</option>
+              <option value="monthly">Mensualmente</option>
+              <option value="custom">Cada X días</option>
+            </select>
+            <input type="number" id="recurringDays" min="1" value="7" class="recurring-days-input" placeholder="días">
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Etiquetas</label>
+        <div class="tags-widget" id="tagsWidget">
+          <div class="tags-chips" id="tagsChips"></div>
+          <input type="text" id="taskTagsInput" class="tags-input" placeholder="Buscar o añadir..." autocomplete="off">
+        </div>
+        <div class="tags-cloud" id="tagsCloud"></div>
       </div>
       <div class="field">
         <label>Subtareas</label>
@@ -115,19 +150,6 @@
   </div>
 </div>
 
-<!-- History modal -->
-<div class="modal-bg" id="historyModal">
-  <div class="modal" style="max-width:760px;">
-    <div class="modal-header">
-      <span>📚 Historial completo de tareas terminadas</span>
-      <button class="close-x" id="closeHistory">×</button>
-    </div>
-    <div class="modal-body">
-      <input type="text" id="historySearch" placeholder="Buscar en el historial..." style="width:100%;margin-bottom:12px;">
-      <div id="historyList"></div>
-    </div>
-  </div>
-</div>
 
 <!-- Subtask modal -->
 <div class="modal-bg" id="subtaskModal" style="z-index:1100;">
@@ -197,6 +219,8 @@
 
 <div class="notif" id="notif"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
